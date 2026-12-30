@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package oven.v1;
+
+import "common/v1/common.proto";
+import "icd/v1/options.proto";
+
+// Current state of an oven.
+message OvenReading {
+  option (icd.v1.message) = {
+    source: "oven"
+    target: "display"
+    rate_hz: 10
+    transport: { exchange: "icd.oven" routing_key: "oven.reading" }
+  };
+
+  common.v1.Dough dough = 1;
+  // Temperature of the air.
+  double temperature = 2 [(icd.v1.field) = { unit: "°C" min: 0 max: 350 }];
+  OvenMode mode = 3;
+}
+
+// What the oven does.
+enum OvenMode {
+  OVEN_MODE_UNSPECIFIED = 0;
+  OVEN_MODE_BAKE = 1;
+  OVEN_MODE_KEEP_WARM = 2;
+}

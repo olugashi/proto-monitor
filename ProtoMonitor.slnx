@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="ProtoMonitor.API/ProtoMonitor.API.csproj" />
+  <Project Path="ProtoMonitor.Component/ProtoMonitor.Component.csproj" />
+  <Folder Name="/tests/">
+    <Project Path="tests/ProtoMonitor.Tests/ProtoMonitor.Tests.csproj" />
+    <Project Path="tests/Bakery/Bakery.csproj" />
+    <Project Path="tests/SampleIcd/SampleIcd.csproj" />
+  </Folder>
+</Solution>

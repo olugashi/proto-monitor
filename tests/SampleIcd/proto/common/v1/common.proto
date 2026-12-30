@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package common.v1;
+
+import "icd/v1/options.proto";
+
+// Dough in the oven.
+message Dough {
+  double core = 1 [(icd.v1.field) = { unit: "°C" min: -20 max: 90 }];
+  double weight = 2 [(icd.v1.field) = { unit: "kg" min: 0 max: 5 }];
+}

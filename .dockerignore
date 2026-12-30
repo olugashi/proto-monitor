@@ -1,0 +1,8 @@
+# Build outputs and local cruft — keep the build context small and reproducible.
+**/bin/
+**/obj/
+**/.vs/
+client/node_modules/
+client/dist/
+client/dist-ssr/
+.git/

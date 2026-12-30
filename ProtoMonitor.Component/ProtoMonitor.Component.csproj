@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ProtoMonitor.Component</RootNamespace>
+    <Nullable>annotations</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!-- Only public packages. The ICD is not referenced: it is loaded at startup from the plugin folder. -->
+  <ItemGroup>
+    <!-- Keep this at least as new as the version that the ICD packages are built with. -->
+    <PackageReference Include="Google.Protobuf" Version="3.37.1" />
+    <PackageReference Include="RabbitMQ.Client" Version="7.3.1" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.0" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package icd.v1;
+
+import "google/protobuf/descriptor.proto";
+
+// ICD metadata of a field.
+message FieldInfo {
+  // Unit of measurement, such as "m/s".
+  string unit = 1;
+  // Smallest valid value.
+  optional double min = 2;
+  // Largest valid value.
+  optional double max = 3;
+}
+
+// ICD metadata of a message that is sent on its own. A message without this option is a structure:
+// it is only a part of other messages.
+message MessageInfo {
+  // Component that sends the message.
+  string source = 1;
+  // Component that receives the message.
+  string target = 2;
+  // Expected rate in messages per second.
+  optional double rate_hz = 3;
+  // Address of the message on the broker.
+  Transport transport = 4;
+}
+
+// Broker address of a message.
+message Transport {
+  string exchange = 1;
+  string routing_key = 2;
+}
+
+// Provisional number. See docs/decisions/0004-custom-option-numbers.md.
+extend google.protobuf.FieldOptions {
+  FieldInfo field = 50001;
+}
+
+// Provisional number. See docs/decisions/0004-custom-option-numbers.md.
+extend google.protobuf.MessageOptions {
+  MessageInfo message = 50001;
+}

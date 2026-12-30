@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package test.v1;
+
+import "google/protobuf/any.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "icd/v1/options.proto";
+
+// Uses every kind of field that Protocol Buffers has.
+message Everything {
+  option (icd.v1.message) = { transport: { exchange: "icd.test" routing_key: "everything.*" } };
+
+  // A structure inside a message.
+  message Inner { int32 value = 1; }
+  enum Color { COLOR_UNSPECIFIED = 0; COLOR_RED = 1; }
+
+  int64 big = 1;
+  uint32 small_number = 2;
+  bool flag = 3;
+  bytes data = 4;
+  repeated int32 numbers = 5;
+  repeated Inner inners = 6;
+  map<string, Inner> by_name = 7;
+  oneof choice { string text = 8; Inner inner = 9; }
+  optional int32 maybe = 10;
+  Color color = 11;
+  google.protobuf.Timestamp time = 12;
+  google.protobuf.Any any = 13;
+  google.protobuf.Int32Value wrapped = 14;
+  Everything child = 15;
+}
+
+// Two messages with the same address.
+message Start { option (icd.v1.message) = { transport: { exchange: "icd.shared" routing_key: "command" } }; }
+message Stop { option (icd.v1.message) = { transport: { exchange: "icd.shared" routing_key: "command" } }; }
+
+// Sent, but without an address.
+message NoAddress { option (icd.v1.message) = {}; }

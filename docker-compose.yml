@@ -1,0 +1,28 @@
+services:
+  protomonitor:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: protomonitor:latest
+    ports:
+      - "5000:5000"
+    # IMPORTANT: the ICD swap works by stopping the app (graceful exit, code 0). Use "always" or
+    # "unless-stopped" so the container comes back up with the new ICD. "on-failure" would NOT restart
+    # after a clean exit.
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      # RabbitMQ connection overrides (fall back to appsettings.json when unset).
+      # RABBIT_HOST: "rabbitmq.example"
+      # RABBIT_PORT: "5672"
+      # RABBIT_USER: "guest"
+      # RABBIT_PASS: "guest"
+      # Exchanges that are not in the ICD (the ones in the ICD are captured automatically):
+      # Capture__Bindings__0__Exchange: "other.exchange"
+      # Capture__Bindings__0__RoutingKey: "#"
+    volumes:
+      # Keeps the loaded ICD when the container is created again.
+      - icd-plugin:/app/plugin
+
+volumes:
+  icd-plugin:

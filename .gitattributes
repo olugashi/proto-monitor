@@ -1,0 +1,18 @@
+# Normalize line endings: Git stores LF, checks out native on each platform.
+* text=auto
+
+# Explicit text types
+*.cs        text
+*.csproj    text
+*.json      text
+*.ts        text
+*.tsx       text
+*.css       text
+*.html      text
+*.md        text
+
+# Binary — never touch
+*.png       binary
+*.jpg       binary
+*.ico       binary
+*.pfx       binary

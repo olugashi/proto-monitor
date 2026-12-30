@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <ProjectReference Include="..\..\ProtoMonitor.Component\ProtoMonitor.Component.csproj" />
+    <ProjectReference Include="..\SampleIcd\SampleIcd.csproj" />
+    <!-- As icd-tools exports it. Only its package is used. -->
+    <ProjectReference Include="..\Bakery\Bakery.csproj" ReferenceOutputAssembly="false" />
+    <AssemblyMetadata Include="ExportedNupkg" Value="$(MSBuildProjectDirectory)/../Bakery/dist/Bakery.1.0.0.nupkg" />
+    <AssemblyMetadata Include="SampleNupkg" Value="$(MSBuildProjectDirectory)/../SampleIcd/dist/SampleIcd.1.2.3.nupkg" />
+  </ItemGroup>
+</Project>
