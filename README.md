@@ -2,7 +2,7 @@
 
 Shows the live RabbitMQ traffic of a system whose messages are defined in Protocol Buffers: a list of the messages, the decoded content, a LOG of each message, and graphs of the rates. It runs as one Docker container.
 
-The ICD is a NuGet package, as icd-tools exports it. You load it in the app, and can replace it at any time without a new build.
+The ICD is a NuGet package, as [proto-icd](https://github.com/olugashi/proto-icd) exports it. You load it in the app, and can replace it at any time without a new build.
 
 ![Proto Monitor](docs/images/overview.png)
 
@@ -18,7 +18,7 @@ Set the address of RabbitMQ in `docker-compose.yml` first (`RABBIT_HOST`, `RABBI
 
 ## Load the ICD
 
-1. In icd-tools, export the project to C# and build it. This creates `dist/<Name>.<version>.nupkg`.
+1. In proto-icd, export the project to C# and build it. This creates `dist/<Name>.<version>.nupkg`.
 2. In Proto Monitor, open the menu and choose **Load ICD…**, then choose the file.
 
 The app checks the package, restarts, and opens again with the new ICD. The container needs a restart policy for this, such as `unless-stopped` in `docker-compose.yml`. A package that is not valid is refused, and the current ICD stays.

@@ -14,7 +14,7 @@ namespace ProtoMonitor.Component.Proto
     ///
     /// - The options icd.v1.message and icd.v1.field, if the package was built from the .proto files of the ICD.
     ///   They are found by name and not by number, because their numbers are provisional.
-    /// - Lines in the comments, such as "Exchange: icd.oven", if icd-tools exported the package. The export
+    /// - Lines in the comments, such as "Exchange: icd.oven", if proto-icd exported the package. The export
     ///   removes the options. The comments are in the documentation file (.xml) of the package.
     /// </summary>
     public class IcdMetadata
@@ -89,7 +89,7 @@ namespace ProtoMonitor.Component.Proto
 
         private static string ClassName(MessageDescriptor message) => message.ClrType?.FullName?.Replace('+', '.');
 
-        /// <summary>Text after "label: ". icd-tools adds its lines after the comment of the author, so the last one counts.</summary>
+        /// <summary>Text after "label: ". proto-icd adds its lines after the comment of the author, so the last one counts.</summary>
         private static string Line(string comment, string label) => comment.Split('\n')
             .Select(l => l.Trim())
             .LastOrDefault(l => l.StartsWith(label + ": ", StringComparison.Ordinal))?[(label.Length + 2)..];

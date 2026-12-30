@@ -33,7 +33,7 @@ public class MonitorTests
     }
 
     [Fact]
-    public void Reads_a_package_that_icd_tools_exported_without_options()
+    public void Reads_a_package_that_proto_icd_exported_without_options()
     {
         var registry = new ProtoTypeRegistry(IcdPackage.Load(Metadata("ExportedNupkg")));
         var report = Assert.Single(registry.Messages); // Dough is a structure
