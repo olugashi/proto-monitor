@@ -95,3 +95,7 @@ The build of the tests also creates an ICD to try the app with, `tests/Bakery/di
 | `tests` | Tests and sample ICDs |
 
 In a closed network, the build needs the npm and NuGet packages from your own feeds. Put a `nuget.config` next to the `Dockerfile`, and set the npm registry in `client/.npmrc`. You can also build the image elsewhere and move it with `docker save` and `docker load`.
+
+## License
+
+[Apache License 2.0](LICENSE)
