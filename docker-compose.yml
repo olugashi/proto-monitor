@@ -6,9 +6,7 @@ services:
     image: protomonitor:latest
     ports:
       - "5000:5000"
-    # IMPORTANT: the ICD swap works by stopping the app (graceful exit, code 0). Use "always" or
-    # "unless-stopped" so the container comes back up with the new ICD. "on-failure" would NOT restart
-    # after a clean exit.
+    # Starts the app again with the computer. Loading an ICD needs no restart policy.
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Production

@@ -7,6 +7,14 @@
     <ImplicitUsings>disable</ImplicitUsings>
   </PropertyGroup>
 
+  <!-- The program that a user installs, see Desktop.cs. -->
+  <PropertyGroup Condition="'$(Desktop)' == 'true'">
+    <AssemblyName>ProtoMonitor</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Desktop)' == 'true'">
+    <RuntimeHostConfigurationOption Include="ProtoMonitor.Desktop" Value="true" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.2.3" />
   </ItemGroup>

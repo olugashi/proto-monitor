@@ -23,7 +23,7 @@ RUN npm run build          # -> /client/dist
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS api-build
 WORKDIR /src
 # nuget.config is optional; it is needed only for a private package feed.
-COPY nuget.config* ./
+COPY Directory.Build.props nuget.config* ./
 COPY ProtoMonitor.API/ ProtoMonitor.API/
 COPY ProtoMonitor.Component/ ProtoMonitor.Component/
 RUN dotnet restore ProtoMonitor.API/ProtoMonitor.API.csproj
