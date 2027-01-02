@@ -58,6 +58,67 @@ public class MonitorTests
         Assert.Null(registry.Resolve("bakery", "bakery.oven.reading", null, out _));
     }
 
+    private const string SharedFile = """
+        {
+          "HostName": "broker", "Port": "5673", "HttpApiPort": 1, "Username": "user", "Password": "secret",
+          "AdditionalConfiguration": { "UseRecovery": "true", "SleepBeforePerformingRecoveryInMilliseconds": "10000" },
+          "RabbitMQComponentsDefinition": {
+            "Exchanges": [{ "Name": "bakery", "Type": "topic", "Durable": "true" }],
+            "Queues": [{ "Name": "Bakery.DisplayQueue", "Handlers": ["x"] }],
+            "Messages": [
+              { "Type": "oven.v1.OvenReading", "ExchangeName": "bakery", "RoutingKey": "a" },
+              { "Type": "test.v1.Start", "ExchangeName": "bakery", "RoutingKey": "b" },
+              { "Type": "other.v1.Unknown", "ExchangeName": "bakery", "RoutingKey": "b" },
+              { "Type": "other.v1.Single", "ExchangeName": "bakery", "RoutingKey": "c" }
+            ]
+          }
+        }
+        """;
+
+    private static RmqConfiguration Configuration(string json)
+    {
+        var path = Path.GetTempFileName();
+        File.WriteAllText(path, json);
+        try { return RmqConfiguration.Load(path); }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void Reads_the_shared_file()
+    {
+        var file = Configuration(SharedFile);
+        Assert.Equal(("broker", 5673, "user", "secret"), (file.HostName, file.Port, file.Username, file.Password));
+        Assert.Equal((true, 10000), (file.AdditionalConfiguration.UseRecovery, file.AdditionalConfiguration.SleepBeforePerformingRecoveryInMilliseconds));
+        Assert.Empty(RmqConfiguration.Load("").Components.Exchanges); // the file is optional
+    }
+
+    [Theory]
+    [InlineData("a", null, "OvenReading")]
+    [InlineData("a", "test.v1.Start", "Start")] // the type wins
+    [InlineData("a", "Nothing", null)] // the address counts only without a type
+    [InlineData("b", null, null)] // two entries, also if only one of them is in the ICD
+    [InlineData("c", null, null)] // not in the ICD
+    [InlineData("a.b", null, null)]
+    public void Finds_the_message_by_its_address_in_the_shared_file(string key, string? type, string? expected)
+    {
+        var registry = new ProtoTypeRegistry(IcdPackage.Load(Nupkg), Configuration(SharedFile));
+        Assert.Equal(expected, registry.Resolve("bakery", key, type, out var reason)?.Name);
+        Assert.Equal(expected == null, reason != null);
+    }
+
+    [Theory]
+    [InlineData("\"Port\": \"5673\"", "\"Port\": \"many\"", "$.Port")]
+    [InlineData("\"UseRecovery\": \"true\"", "\"UseRecovery\": \"maybe\"", "UseRecovery")]
+    [InlineData("\"Name\": \"bakery\"", "\"Name\": \"other\"", "The exchange \"bakery\"")]
+    [InlineData("test.v1.Start", "oven.v1.OvenReading", "oven.v1.OvenReading is more than once")]
+    [InlineData("{", "", "cannot be used")]
+    public void Says_what_is_wrong_in_the_shared_file(string part, string wrong, string expected)
+    {
+        var error = Assert.Throws<InvalidDataException>(() => Configuration(SharedFile.Replace(part, wrong)));
+        Assert.Contains(expected, error.Message);
+        Assert.DoesNotContain("secret", error.Message);
+    }
+
     [Fact]
     public void Identity_and_category_come_from_the_package()
     {

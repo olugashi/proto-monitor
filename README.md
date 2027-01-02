@@ -14,7 +14,7 @@ The [user guide](docs/user-guide.md) describes every option in the app, with pic
 docker compose up --build -d
 ```
 
-Set the address of RabbitMQ in `docker-compose.yml` first (`RABBIT_HOST`, `RABBIT_PORT`, `RABBIT_USER`, `RABBIT_PASS`). Then open <http://localhost:5000>.
+First tell it where RabbitMQ is, in `docker-compose.yml`: give it the [JSON file that your programs share](#the-shared-json-file), or set `RABBIT_HOST`, `RABBIT_PORT`, `RABBIT_USER` and `RABBIT_PASS`. Then open <http://localhost:5000>.
 
 ## Load the ICD
 
@@ -23,7 +23,7 @@ Set the address of RabbitMQ in `docker-compose.yml` first (`RABBIT_HOST`, `RABBI
 
 The app checks the package, restarts, and opens again with the new ICD. The container needs a restart policy for this, such as `unless-stopped` in `docker-compose.yml`. A package that is not valid is refused, and the current ICD stays.
 
-The `.proto` files are not needed: the package contains the complete definition of the messages, and the units and ranges. Packages of proto-icd 0.5.0 and older also contain the addresses. For newer ones, [set the exchanges](#what-is-captured) in the settings.
+The `.proto` files are not needed: the package contains the complete definition of the messages, and the units and ranges. Packages of proto-icd 0.5.0 and older also contain the addresses. For newer ones, the exchanges come from the [shared JSON file](#the-shared-json-file) or the [settings](#what-is-captured).
 
 A NuGet package contains code, and the app runs it. Load only packages that you trust, and do not open the port to a network that you do not trust. The app has no login.
 
@@ -37,18 +37,34 @@ A NuGet package contains code, and the app runs it. Load only packages that you 
 Protocol Buffers does not write the type of a message into its content. The monitor uses the first of these that gives one message:
 
 1. the AMQP property `type`, if it is the name of the message, such as `OvenReading` or `oven.v1.OvenReading`
-2. the exchange and routing key in the ICD, if an older package has them. The routing key can contain `*` and `#`
-3. the last part of the routing key, if it is the name of a message, such as `status.OvenReading`
+2. only without that property: the exchange and routing key in the [shared JSON file](#the-shared-json-file), if exactly one entry of `Messages` has them
+3. the exchange and routing key in the ICD, if a package of proto-icd 0.5.0 or older has them. The routing key can contain `*` and `#`
+4. the last part of the routing key, if it is the name of a message, such as `status.OvenReading`
 
-Newer packages have no addresses, so the sender should always set the property `type`.
+Newer packages have no addresses, so the sender should set the property `type`, or the shared file should list the message.
 
 ## What is captured
 
-The monitor receives a copy of the traffic of every exchange in the settings, and of those that an older ICD package names. It has its own temporary queue, so it takes no message away from the system. It creates no exchange: one that does not exist yet is captured as soon as it appears.
+The monitor receives a copy of the traffic of every exchange in the shared JSON file and in the settings, and of those that an older ICD package names. It has its own temporary queue, so it takes no message away from the system. It creates no exchange: one that does not exist yet is captured as soon as it appears.
 
-- Add the exchanges under `Capture:Bindings`. See the example in `docker-compose.yml`.
+- To add exchanges, list them under `Capture:Bindings`. See the example in `docker-compose.yml`.
 - For a direct exchange, only the routing keys in the ICD and in the settings are captured.
 - Messages that are sent directly to a queue, without an exchange, cannot be captured.
+
+## The shared JSON file
+
+The programs of a system can share one file with the broker, the exchanges and the address of each message. There is an [example](https://github.com/olugashi/proto-icd/blob/main/examples/rabbitmq-csharp/RmqConfiguration.json) in proto-icd. Set its path in `Capture:ConfigurationFile`. The file is optional, and is read when the monitor starts.
+
+| Part | Use in the monitor |
+| --- | --- |
+| `HostName`, `Port`, `VirtualHost`, `Username`, `Password` | The connection |
+| `AdditionalConfiguration` | `SleepBeforePerformingRecoveryInMilliseconds`: the time before the next attempt to connect. If `UseRecovery` is false, the monitor does not connect again |
+| `Exchanges` | All of them are captured |
+| `Messages` | The address of each message. `Type` is the full name in the ICD, such as `oven.v1.OvenReading` |
+
+- Other parts are ignored. The monitor never receives from the `Queues` in the file: they belong to your programs.
+- The settings of the monitor win over the file. `RMQ_HOSTNAME`, `RMQ_USERNAME` and `RMQ_PASSWORD` replace the values of the file. Do not save a real password in it.
+- If the file has an error, the monitor does not start, and the log says what is wrong.
 
 ## Settings
 
@@ -57,7 +73,8 @@ They are in `ProtoMonitor.API/appsettings.json`. An environment variable replace
 | Setting | Meaning |
 | --- | --- |
 | `RABBIT_HOST`, `RABBIT_PORT`, `RABBIT_USER`, `RABBIT_PASS` | Connection to RabbitMQ |
-| `Capture:VirtualHost` | Virtual host |
+| `Capture:ConfigurationFile` | Path of the [shared JSON file](#the-shared-json-file) |
+| `Capture:VirtualHost` | Virtual host. Without it, the one in the shared file, or `/` |
 | `Capture:Bindings` | Exchanges to capture, each with `Exchange` and `RoutingKey`. The default key `#` receives everything from a topic or fanout exchange |
 | `MonitorAnalysis:HistoryBufferSize` | Messages kept in memory for each type |
 | `MonitorAnalysis:RateWindowSeconds` | Time over which the rate is calculated |

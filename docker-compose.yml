@@ -12,17 +12,22 @@ services:
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      # RabbitMQ connection overrides (fall back to appsettings.json when unset).
+      # The JSON file with the broker, exchanges and addresses that your programs share. Also uncomment its volume below.
+      # Capture__ConfigurationFile: "/config/RmqConfiguration.json"
+      # RMQ_PASSWORD: "..."   # Replaces the password in the file, as RMQ_HOSTNAME and RMQ_USERNAME do for theirs.
+
+      # Or without the file. These also win over the values in the file.
       # RABBIT_HOST: "rabbitmq.example"
       # RABBIT_PORT: "5672"
       # RABBIT_USER: "guest"
       # RABBIT_PASS: "guest"
-      # Exchanges to capture. Packages of proto-icd 0.5.0 and older name their exchanges, which are added automatically:
+      # More exchanges to capture. Packages of proto-icd 0.5.0 and older name their exchanges, which are added automatically:
       # Capture__Bindings__0__Exchange: "other.exchange"
       # Capture__Bindings__0__RoutingKey: "#"
     volumes:
       # Keeps the loaded ICD when the container is created again.
       - icd-plugin:/app/plugin
+      # - ./RmqConfiguration.json:/config/RmqConfiguration.json:ro
 
 volumes:
   icd-plugin:
