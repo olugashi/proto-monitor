@@ -58,8 +58,8 @@ namespace ProtoMonitor.Component.RabbitMQ
             };
 
             var withoutExchange = _registry.Messages.Where(m => m.Exchange == "").Select(m => m.Name).ToList();
-            if (withoutExchange.Count > 0)
-                _logger.LogWarning("The ICD defines no exchange for: {Messages}. They are captured only if their exchange is in the settings.",
+            if (withoutExchange.Count > 0 && _capture.Bindings.Count == 0)
+                _logger.LogWarning("The ICD defines no exchange for: {Messages}. They are captured only if their exchange is in the settings, under Capture:Bindings.",
                     string.Join(", ", withoutExchange));
 
             while (!stoppingToken.IsCancellationRequested)

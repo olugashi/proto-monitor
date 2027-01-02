@@ -14,12 +14,14 @@ namespace ProtoMonitor.Component.Proto
     ///
     /// - The options icd.v1.message and icd.v1.field, if the package was built from the .proto files of the ICD.
     ///   They are found by name and not by number, because their numbers are provisional.
-    /// - Lines in the comments, such as "Exchange: icd.oven", if proto-icd exported the package. The export
+    /// - Lines in the comments, such as "Kind: message", if proto-icd exported the package. The export
     ///   removes the options. The comments are in the documentation file (.xml) of the package.
+    ///
+    /// Only packages of proto-icd 0.5.0 and older have an address. They do not have the line "Kind: message".
     /// </summary>
     public class IcdMetadata
     {
-        private static readonly string[] MessageLabels = { "Sent by", "Received by", "Messages per second", "Exchange", "Routing key" };
+        private static readonly string[] OldLabels = { "Sent by", "Received by", "Messages per second", "Exchange", "Routing key" };
 
         private readonly FieldDescriptor _message;
         private readonly FieldDescriptor _field;
@@ -37,7 +39,7 @@ namespace ProtoMonitor.Component.Proto
         /// <summary>True if the message is sent on its own. Otherwise it is a structure.</summary>
         public bool IsSent(MessageDescriptor message) => _message != null
             ? Read(_message, message.GetOptions()) != null
-            : MessageLabels.Any(label => Line(Comment(message), label) != null);
+            : Line(Comment(message), "Kind") == "message" || OldLabels.Any(label => Line(Comment(message), label) != null);
 
         /// <summary>The broker address of a message. A part that the ICD does not define is empty.</summary>
         public (string exchange, string routingKey) Address(MessageDescriptor message)

@@ -44,6 +44,21 @@ public class MonitorTests
     }
 
     [Fact]
+    public async Task Accepts_an_exported_package_without_addresses()
+    {
+        var folder = Directory.CreateTempSubdirectory().FullName;
+        var service = new IcdPluginService(folder);
+        await using (var package = File.OpenRead(Metadata("ExportedWithoutAddressNupkg"))) await service.SaveNupkgAsync(package);
+        var registry = new ProtoTypeRegistry(service.LoadStored());
+        Directory.Delete(folder, true);
+
+        var report = Assert.Single(registry.Messages); // Dough is a structure
+        Assert.Equal(("OvenReading", "", ""), (report.Name, report.Exchange, report.RoutingKey));
+        Assert.Equal("OvenReading", registry.Resolve("bakery", "bakery.oven.reading", "oven.v1.OvenReading", out _)?.Name);
+        Assert.Null(registry.Resolve("bakery", "bakery.oven.reading", null, out _));
+    }
+
+    [Fact]
     public void Identity_and_category_come_from_the_package()
     {
         Assert.Equal(("SampleIcd", "1.2.3"), (Registry.IcdName, Registry.IcdVersion));

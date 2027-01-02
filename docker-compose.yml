@@ -17,7 +17,7 @@ services:
       # RABBIT_PORT: "5672"
       # RABBIT_USER: "guest"
       # RABBIT_PASS: "guest"
-      # Exchanges that are not in the ICD (the ones in the ICD are captured automatically):
+      # Exchanges to capture. Packages of proto-icd 0.5.0 and older name their exchanges, which are added automatically:
       # Capture__Bindings__0__Exchange: "other.exchange"
       # Capture__Bindings__0__RoutingKey: "#"
     volumes:
