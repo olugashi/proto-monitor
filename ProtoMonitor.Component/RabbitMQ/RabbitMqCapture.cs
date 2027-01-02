@@ -15,7 +15,7 @@ using RabbitMQ.Client.Exceptions;
 namespace ProtoMonitor.Component.RabbitMQ
 {
     /// <summary>
-    /// Receives a copy of the traffic of every exchange in the ICD, and of the exchanges in the settings.
+    /// Receives a copy of the traffic of the exchanges in the settings, in the shared JSON file, and in an older ICD.
     ///
     /// The monitor only listens. Its queue is exclusive and disappears with the connection, so several
     /// monitors never take messages from each other or from the system. It never declares an exchange: one
@@ -29,15 +29,17 @@ namespace ProtoMonitor.Component.RabbitMQ
 
         private readonly IConfiguration _configuration;
         private readonly CaptureConfig _capture;
+        private readonly RmqConfiguration _shared;
         private readonly IProtoTypeRegistry _registry;
         private readonly CaptureHandler _handler;
         private readonly ILogger<RabbitMqCapture> _logger;
 
-        public RabbitMqCapture(IConfiguration configuration, CaptureConfig capture, IProtoTypeRegistry registry,
+        public RabbitMqCapture(IConfiguration configuration, CaptureConfig capture, RmqConfiguration shared, IProtoTypeRegistry registry,
             CaptureHandler handler, ILogger<RabbitMqCapture> logger)
         {
             _configuration = configuration;
             _capture = capture;
+            _shared = shared;
             _registry = registry;
             _handler = handler;
             _logger = logger;
@@ -45,22 +47,30 @@ namespace ProtoMonitor.Component.RabbitMQ
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
+            // The settings of the monitor win over the shared file.
             var factory = new ConnectionFactory
             {
-                HostName = _configuration["RABBIT_HOST"] ?? "localhost",
-                Port = int.TryParse(_configuration["RABBIT_PORT"], out var port) ? port : 5672,
-                UserName = _configuration["RABBIT_USER"] ?? "guest",
-                Password = _configuration["RABBIT_PASS"] ?? "guest",
-                VirtualHost = _capture.VirtualHost,
+                HostName = _configuration["RABBIT_HOST"] ?? _shared.HostName ?? "localhost",
+                Port = int.TryParse(_configuration["RABBIT_PORT"], out var port) ? port : _shared.Port ?? 5672,
+                UserName = _configuration["RABBIT_USER"] ?? _shared.Username ?? "guest",
+                Password = _configuration["RABBIT_PASS"] ?? _shared.Password ?? "guest",
+                VirtualHost = _capture.VirtualHost ?? _shared.VirtualHost ?? "/",
                 ClientProvidedName = "ProtoMonitor",
                 // This class reconnects itself, which also covers a broker that is down at startup.
                 AutomaticRecoveryEnabled = false,
             };
 
             var withoutExchange = _registry.Messages.Where(m => m.Exchange == "").Select(m => m.Name).ToList();
-            if (withoutExchange.Count > 0 && _capture.Bindings.Count == 0)
-                _logger.LogWarning("The ICD defines no exchange for: {Messages}. They are captured only if their exchange is in the settings, under Capture:Bindings.",
+            if (withoutExchange.Count > 0 && _capture.Bindings.Count == 0 && _shared.Components.Exchanges.Count == 0)
+                _logger.LogWarning("No exchange is known for: {Messages}. Set Capture:ConfigurationFile, or add the exchanges under Capture:Bindings.",
                     string.Join(", ", withoutExchange));
+
+            var unknown = _shared.Components.Messages.Select(m => m.Type).Where(t => _registry.Find(t) == null).ToList();
+            if (unknown.Count > 0 && _registry.IcdName != null)
+                _logger.LogWarning("The RabbitMQ configuration has messages that are not in the ICD: {Messages}.", string.Join(", ", unknown));
+
+            var recovery = _shared.AdditionalConfiguration;
+            var delay = TimeSpan.FromMilliseconds(Math.Max(100, recovery.SleepBeforePerformingRecoveryInMilliseconds));
 
             while (!stoppingToken.IsCancellationRequested)
             {
@@ -74,11 +84,18 @@ namespace ProtoMonitor.Component.RabbitMQ
                 }
                 catch (Exception ex)
                 {
+                    if (!recovery.UseRecovery)
+                    {
+                        _logger.LogError("RabbitMQ {Host}:{Port}: {Message} UseRecovery is false, so nothing more is captured until the monitor is restarted.",
+                            factory.HostName, factory.Port, ex.Message);
+                        return;
+                    }
+
                     _logger.LogWarning("RabbitMQ {Host}:{Port}: {Message} Trying again in {Seconds} s.",
-                        factory.HostName, factory.Port, ex.Message, RetryDelay.TotalSeconds);
+                        factory.HostName, factory.Port, ex.Message, delay.TotalSeconds);
                 }
 
-                await Task.Delay(RetryDelay, stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                await Task.Delay(delay, stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             }
         }
 
@@ -118,6 +135,8 @@ namespace ProtoMonitor.Component.RabbitMQ
         private Dictionary<string, List<string>> Bindings()
         {
             return _registry.Messages.SelectMany(m => new[] { (m.Exchange, "#"), (m.Exchange, m.RoutingKey) })
+                .Concat(_shared.Components.Exchanges.Select(e => (e.Name, "#")))
+                .Concat(_shared.Components.Messages.Select(m => (m.ExchangeName, m.RoutingKey ?? "")))
                 .Concat(_capture.Bindings.Select(b => (b.Exchange, b.RoutingKey ?? "")))
                 .Where(b => !string.IsNullOrEmpty(b.Item1))
                 .Distinct()

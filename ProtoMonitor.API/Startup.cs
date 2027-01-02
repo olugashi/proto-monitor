@@ -53,7 +53,8 @@ namespace ProtoMonitor.API
             services.AddSingleton<IProtoTypeRegistry>(sp =>
             {
                 var log = sp.GetRequiredService<ILogger<IcdPluginService>>();
-                return new ProtoTypeRegistry(new IcdPluginService().LoadStored(m => log.LogInformation("{Message}", m)));
+                return new ProtoTypeRegistry(new IcdPluginService().LoadStored(m => log.LogInformation("{Message}", m)),
+                    sp.GetRequiredService<RmqConfiguration>());
             });
             services.AddSingleton<IIcdSchemaProvider, IcdSchemaProvider>();
             services.AddSingleton<IMessageStatsService, MessageStatsService>();
@@ -62,7 +63,9 @@ namespace ProtoMonitor.API
             services.AddSingleton<IIcdPluginService, IcdPluginService>();
 
             // Receives and decodes the traffic of RabbitMQ.
-            services.AddSingleton(Configuration.GetSection("Capture").Get<CaptureConfig>() ?? new CaptureConfig());
+            var capture = Configuration.GetSection("Capture").Get<CaptureConfig>() ?? new CaptureConfig();
+            services.AddSingleton(capture);
+            services.AddSingleton(RmqConfiguration.Load(capture.ConfigurationFile));
             services.AddSingleton<CaptureHandler>();
             services.AddHostedService<RabbitMqCapture>();
 

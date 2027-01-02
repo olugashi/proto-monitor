@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using System;
+using System.IO;
 
 namespace ProtoMonitor.API
 {
@@ -8,7 +10,19 @@ namespace ProtoMonitor.API
     {
         public static void Main(string[] args)
         {
-            CreateHostBuilder(args).Build().Run();
+            IHost host;
+            try
+            {
+                host = CreateHostBuilder(args).Build();
+            }
+            catch (InvalidDataException ex) // the RabbitMQ configuration
+            {
+                Console.Error.WriteLine(ex.Message);
+                Environment.ExitCode = 1;
+                return;
+            }
+
+            host.Run();
         }
 
         public static IHostBuilder CreateHostBuilder(string[] args) =>

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Google.Protobuf;
 using Google.Protobuf.Reflection;
+using ProtoMonitor.Component.Config;
 
 namespace ProtoMonitor.Component.Proto
 {
@@ -57,10 +58,13 @@ namespace ProtoMonitor.Component.Proto
         private readonly Dictionary<string, IcdMessage> _byName = new(StringComparer.Ordinal);
         private readonly HashSet<string> _structures = new(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<(string, string), List<IcdMessage>> _byAddress = new();
+        private readonly ILookup<(string, string), string> _configured;
         private readonly JsonFormatter _json;
 
-        public ProtoTypeRegistry(IcdPackage package)
+        public ProtoTypeRegistry(IcdPackage package, RmqConfiguration configuration = null)
         {
+            _configured = (configuration?.Components.Messages ?? new List<RmqMessage>())
+                .ToLookup(m => (m.ExchangeName, m.RoutingKey ?? ""), m => m.Type);
             var files = package?.Files ?? Array.Empty<FileDescriptor>();
             IcdName = package?.Name;
             IcdVersion = package?.Version;
@@ -113,8 +117,9 @@ namespace ProtoMonitor.Component.Proto
         /// <summary>
         /// Protocol Buffers does not write the type of a message into its body, so it must come from outside:
         /// 1. the AMQP property "type", if the sender sets it to the name of the message
-        /// 2. the address in the ICD
-        /// 3. the last part of the routing key, if it is the name of a message
+        /// 2. without it, the address in the shared JSON file, if only one entry has it
+        /// 3. the address in an ICD of proto-icd 0.5.0 or older
+        /// 4. the last part of the routing key, if it is the name of a message
         /// </summary>
         public IcdMessage Resolve(string exchange, string routingKey, string amqpType, out string reason)
         {
@@ -127,6 +132,9 @@ namespace ProtoMonitor.Component.Proto
             var byType = Find(typeName);
             if (byType != null) return byType;
 
+            var configured = string.IsNullOrEmpty(typeName) ? _configured[(exchange, routingKey)].ToList() : new List<string>();
+            if (configured.Count == 1 && Find(configured[0]) is { } byConfiguration) return byConfiguration;
+
             if (_byAddress.Count > MaxCachedAddresses) _byAddress.Clear();
             var byAddress = _byAddress.GetOrAdd((exchange, routingKey), a => MatchAddress(a.Item1, a.Item2));
             if (byAddress.Count == 1) return byAddress[0];
@@ -134,14 +142,17 @@ namespace ProtoMonitor.Component.Proto
             var byKey = Find(routingKey.Substring(routingKey.LastIndexOf('.') + 1));
             if (byKey != null) return byKey;
 
-            reason = byAddress.Count > 1
-                ? $"Several messages of the ICD use this address: {string.Join(", ", byAddress.Select(m => m.Name))}. " +
+            var several = configured.Count > 1 ? configured : byAddress.Select(m => m.Name).ToList();
+            reason = several.Count > 1
+                ? $"Several messages use this address: {string.Join(", ", several)}. " +
                   "The sender must set the AMQP property \"type\" to the name of the message."
                 : IcdName == null
                     ? "No ICD is loaded."
                     : typeName != null && _structures.Contains(typeName)
                         ? $"{typeName} is a structure in the ICD. It is not marked as a message that is sent."
-                        : $"No message of the ICD has the exchange \"{exchange}\" and the routing key \"{routingKey}\".";
+                        : configured.Count == 1
+                            ? $"{configured[0]} is in the RabbitMQ configuration, but not in the ICD."
+                            : $"No message has the exchange \"{exchange}\" and the routing key \"{routingKey}\", and the AMQP property \"type\" names no message of the ICD.";
             return null;
         }
 
