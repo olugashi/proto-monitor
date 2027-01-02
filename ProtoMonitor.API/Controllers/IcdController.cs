@@ -12,8 +12,7 @@ namespace ProtoMonitor.API.Controllers
 {
     /// <summary>
     /// Uploading a new ICD NuGet package. The package is stored and the server restarts so it
-    /// comes back up decoding against the new ICD. Restart requires the process to be supervised
-    /// (Docker/k8s restart policy); without a supervisor the process just stops.
+    /// comes back up decoding against the new ICD. The process stays the same, see Program.
     /// </summary>
     [ApiController]
     [Route("api/icd")]
@@ -23,12 +22,15 @@ namespace ProtoMonitor.API.Controllers
 
         private readonly IIcdPluginService _plugin;
         private readonly IHostApplicationLifetime _lifetime;
+        private readonly RestartRequest _restart;
         private readonly ILogger<IcdController> _logger;
 
-        public IcdController(IIcdPluginService plugin, IHostApplicationLifetime lifetime, ILogger<IcdController> logger)
+        public IcdController(IIcdPluginService plugin, IHostApplicationLifetime lifetime, RestartRequest restart,
+            ILogger<IcdController> logger)
         {
             _plugin = plugin;
             _lifetime = lifetime;
+            _restart = restart;
             _logger = logger;
         }
 
@@ -69,9 +71,10 @@ namespace ProtoMonitor.API.Controllers
             return Ok(new { message = "ICD stored; server is restarting to apply it." });
         }
 
-        /// <summary>Stops the host shortly after responding; a supervisor restarts it with the new ICD.</summary>
+        /// <summary>Stops the host shortly after responding. Program then starts it again with the new ICD.</summary>
         private void ScheduleRestart()
         {
+            _restart.IsRequested = true;
             _ = Task.Run(async () =>
             {
                 await Task.Delay(500);

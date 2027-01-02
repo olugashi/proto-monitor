@@ -1,6 +1,6 @@
 # Proto Monitor
 
-Shows the live RabbitMQ traffic of a system whose messages are defined in Protocol Buffers: a list of the messages, the decoded content, a LOG of each message, and graphs of the rates. It runs as one Docker container.
+Shows the live RabbitMQ traffic of a system whose messages are defined in Protocol Buffers: a list of the messages, the decoded content, a LOG of each message, and graphs of the rates. It runs on Windows, on Linux and as a Docker container.
 
 The ICD is a NuGet package, as [proto-icd](https://github.com/olugashi/proto-icd) exports it. You load it in the app, and can replace it at any time without a new build.
 
@@ -8,11 +8,37 @@ The ICD is a NuGet package, as [proto-icd](https://github.com/olugashi/proto-icd
 
 The [user guide](docs/user-guide.md) describes every option in the app, with pictures.
 
-## Start
+## Download
+
+Each [release](https://github.com/olugashi/proto-monitor/releases) has three files. They contain everything, and need no .NET and no network.
+
+| File | For |
+| --- | --- |
+| `ProtoMonitor-Setup.exe` | Windows. Needs no administrator rights. It is not signed, so Windows can show a warning |
+| `ProtoMonitor-linux-x64.tar.gz` | Linux (x64). Unpack it, and start `./ProtoMonitor/ProtoMonitor` |
+| `ProtoMonitor-docker.tar.gz` | The Docker image for Linux. Load it with `docker load -i ProtoMonitor-docker.tar.gz` |
+
+## Start on Windows or Linux
+
+The program opens the browser at <http://127.0.0.1:5000>. Only this computer can connect. Without settings, it looks for RabbitMQ on this computer. To change this, put one or both of these files into the folder for the settings, and start the program again:
+
+- `RmqConfiguration.json`: the [JSON file that your programs share](#the-shared-json-file)
+- `settings.json`: any of the [settings](#settings), such as `{ "RABBIT_HOST": "rabbitmq.example" }`
+
+| System | Folder for the settings |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\proto-monitor`. The Start menu has the shortcut **Settings folder** |
+| Linux | `~/.local/share/proto-monitor` |
+
+The ICD is stored there too. An update keeps the folder, and so does removing the program. The environment variable `PROTO_MONITOR_DATA` sets another folder. Close the window of the program to stop it.
+
+## Start with Docker
 
 ```sh
 docker compose up --build -d
 ```
+
+With the image from a release, use `--no-build` instead of `--build`.
 
 First tell it where RabbitMQ is, in `docker-compose.yml`: give it the [JSON file that your programs share](#the-shared-json-file), or set `RABBIT_HOST`, `RABBIT_PORT`, `RABBIT_USER` and `RABBIT_PASS`. Then open <http://localhost:5000>.
 
@@ -21,7 +47,7 @@ First tell it where RabbitMQ is, in `docker-compose.yml`: give it the [JSON file
 1. In proto-icd, export the project to C# and build it. This creates `dist/<Name>.<version>.nupkg`.
 2. In Proto Monitor, open the menu and choose **Load ICD…**, then choose the file.
 
-The app checks the package, restarts, and opens again with the new ICD. The container needs a restart policy for this, such as `unless-stopped` in `docker-compose.yml`. A package that is not valid is refused, and the current ICD stays.
+The app checks the package, restarts, and opens again with the new ICD. A package that is not valid is refused, and the current ICD stays.
 
 The `.proto` files are not needed: the package contains the complete definition of the messages, and the units and ranges. Packages of proto-icd 0.5.0 and older also contain the addresses. For newer ones, the exchanges come from the [shared JSON file](#the-shared-json-file) or the [settings](#what-is-captured).
 
@@ -93,12 +119,14 @@ npm install
 npm run dev
 ```
 
-The UI is then at <http://localhost:5173>. Without Docker, start the server again yourself after you load an ICD.
+The UI is then at <http://localhost:5173>.
 
 ```sh
 dotnet test tests/ProtoMonitor.Tests
 npm test --prefix client
 ```
+
+`node build/package.mjs win-x64` or `linux-x64` creates the program for users in `artifacts/ProtoMonitor`. CI turns it into the files of a release, and tests each of them. To publish a version, set it in `Directory.Build.props`, describe it in `CHANGELOG.md`, and start the **Release** workflow.
 
 The build of the tests also creates an ICD to try the app with, `tests/Bakery/dist/Bakery.1.0.0.nupkg`.
 

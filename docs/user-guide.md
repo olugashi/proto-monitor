@@ -281,4 +281,4 @@ The graph starts when you open the page, and a filter counts messages from the m
 | The LOG shows "No messages match." | Check the filter, and that the names of the fields match exactly |
 | A graph with a filter stays at zero | Choose a message type, and check that the filter box is green |
 | A column is empty | The message has no such field, or the array is shorter than the index |
-| "Server did not come back after restart" | The container needs a restart policy, such as `unless-stopped`. Start it again, then reload the page |
+| "Server did not come back after restart" | Look at the log or the window of the server for the reason. Start it again, then reload the page |
