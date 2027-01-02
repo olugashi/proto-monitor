@@ -3,8 +3,8 @@ using System.Collections.Generic;
 namespace ProtoMonitor.Component.Config
 {
     /// <summary>
-    /// Section "Capture" of the settings. The exchanges of the ICD are always captured. This section adds
-    /// others, for traffic that the ICD does not describe.
+    /// Section "Capture" of the settings. It names the exchanges to capture. Those that a package of
+    /// proto-icd 0.5.0 or older names are added to them.
     /// </summary>
     public class CaptureConfig
     {

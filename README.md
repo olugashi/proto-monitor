@@ -23,13 +23,13 @@ Set the address of RabbitMQ in `docker-compose.yml` first (`RABBIT_HOST`, `RABBI
 
 The app checks the package, restarts, and opens again with the new ICD. The container needs a restart policy for this, such as `unless-stopped` in `docker-compose.yml`. A package that is not valid is refused, and the current ICD stays.
 
-The `.proto` files are not needed: the package contains the complete definition of the messages, and the addresses, units and ranges.
+The `.proto` files are not needed: the package contains the complete definition of the messages, and the units and ranges. Packages of proto-icd 0.5.0 and older also contain the addresses. For newer ones, [set the exchanges](#what-is-captured) in the settings.
 
 A NuGet package contains code, and the app runs it. Load only packages that you trust, and do not open the port to a network that you do not trust. The app has no login.
 
 ## Which messages are shown
 
-- **Messages of the ICD:** those that are sent on their own, also if none was received yet. Structures are not in the list. They appear inside the messages that use them. In an exported package, a message is recognized as sent if the ICD gives it a source, a target, a rate, an exchange or a routing key.
+- **Messages of the ICD:** those that are sent on their own, also if none was received yet. Structures are not in the list. They appear inside the messages that use them. In an exported package, a message that is sent has the comment line `Kind: message`. In packages of proto-icd 0.5.0 and older, it has a source, a target, a rate, an exchange or a routing key instead.
 - **Other traffic:** a received message that is not in the ICD appears with its AMQP type or routing key, and its first bytes.
 
 ## How a message is recognized
@@ -37,16 +37,16 @@ A NuGet package contains code, and the app runs it. Load only packages that you 
 Protocol Buffers does not write the type of a message into its content. The monitor uses the first of these that gives one message:
 
 1. the AMQP property `type`, if it is the name of the message, such as `OvenReading` or `oven.v1.OvenReading`
-2. the exchange and routing key in the ICD. The routing key can contain `*` and `#`
+2. the exchange and routing key in the ICD, if an older package has them. The routing key can contain `*` and `#`
 3. the last part of the routing key, if it is the name of a message, such as `status.OvenReading`
 
-If two messages use the same address, the sender must set the property `type`.
+Newer packages have no addresses, so the sender should always set the property `type`.
 
 ## What is captured
 
-The monitor receives a copy of the traffic of every exchange that the ICD names. It has its own temporary queue, so it takes no message away from the system. It creates no exchange: one that does not exist yet is captured as soon as it appears.
+The monitor receives a copy of the traffic of every exchange in the settings, and of those that an older ICD package names. It has its own temporary queue, so it takes no message away from the system. It creates no exchange: one that does not exist yet is captured as soon as it appears.
 
-- To capture other exchanges, add them under `Capture:Bindings`. See the example in `docker-compose.yml`.
+- Add the exchanges under `Capture:Bindings`. See the example in `docker-compose.yml`.
 - For a direct exchange, only the routing keys in the ICD and in the settings are captured.
 - Messages that are sent directly to a queue, without an exchange, cannot be captured.
 
@@ -58,7 +58,7 @@ They are in `ProtoMonitor.API/appsettings.json`. An environment variable replace
 | --- | --- |
 | `RABBIT_HOST`, `RABBIT_PORT`, `RABBIT_USER`, `RABBIT_PASS` | Connection to RabbitMQ |
 | `Capture:VirtualHost` | Virtual host |
-| `Capture:Bindings` | More exchanges to capture |
+| `Capture:Bindings` | Exchanges to capture, each with `Exchange` and `RoutingKey`. The default key `#` receives everything from a topic or fanout exchange |
 | `MonitorAnalysis:HistoryBufferSize` | Messages kept in memory for each type |
 | `MonitorAnalysis:RateWindowSeconds` | Time over which the rate is calculated |
 

@@ -9,9 +9,11 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
     <ProjectReference Include="..\..\ProtoMonitor.Component\ProtoMonitor.Component.csproj" />
     <ProjectReference Include="..\SampleIcd\SampleIcd.csproj" />
-    <!-- As proto-icd exports it. Only its package is used. -->
+    <!-- As proto-icd exports them: Bakery by version 0.5.0, TownBakery by later ones, without addresses. Only the packages are used. -->
     <ProjectReference Include="..\Bakery\Bakery.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\TownBakery\TownBakery.csproj" ReferenceOutputAssembly="false" />
     <AssemblyMetadata Include="ExportedNupkg" Value="$(MSBuildProjectDirectory)/../Bakery/dist/Bakery.1.0.0.nupkg" />
+    <AssemblyMetadata Include="ExportedWithoutAddressNupkg" Value="$(MSBuildProjectDirectory)/../TownBakery/dist/TownBakery.1.0.0.nupkg" />
     <AssemblyMetadata Include="SampleNupkg" Value="$(MSBuildProjectDirectory)/../SampleIcd/dist/SampleIcd.1.2.3.nupkg" />
   </ItemGroup>
 </Project>

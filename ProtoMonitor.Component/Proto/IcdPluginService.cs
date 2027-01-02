@@ -71,7 +71,7 @@ namespace ProtoMonitor.Component.Proto
                 var registry = new ProtoTypeRegistry(IcdPackage.Load(temp, collectible: true));
                 if (registry.Messages.Count == 0)
                     throw new InvalidDataException(
-                        "The package contains only structures. In the ICD, give each message that is sent an exchange, a routing key, a source or a target.");
+                        "The package contains only structures. In proto-icd, choose the kind \"Message (sent)\" for each message that is sent, then publish and export again.");
 
                 File.Move(temp, PackagePath, overwrite: true);
             }

@@ -274,8 +274,9 @@ The graph starts when you open the page, and a filter counts messages from the m
 | --- | --- |
 | The list is empty | Load an ICD. See [Load an ICD](#load-an-icd) |
 | All the messages are gray | Check the address and the user of RabbitMQ in the settings of the server, and that the system is sending. The green **Connected** does not mean that RabbitMQ is connected |
-| A message is not in the list | In the ICD, give it a source, a target, a rate, an exchange or a routing key. Without these it is treated as a structure |
-| A message appears by its routing key, with a decode error | Its exchange and routing key are not in the loaded ICD. Check the version of the ICD in **About** |
+| The messages stay gray, and RabbitMQ is connected | The exchange must be in the settings of the server, under `Capture:Bindings` |
+| A message is not in the list | In proto-icd, choose the kind **Message (sent)**, then publish and export again. A structure is not in the list |
+| A message appears by its routing key, with a decode error | The monitor cannot tell which message it is. The sender must set the AMQP property `type` to its name, such as `oven.v1.OvenReading`. Also check the version of the ICD in **About** |
 | The values of a message look wrong | The sender may use another version of the ICD |
 | The LOG shows "No messages match." | Check the filter, and that the names of the fields match exactly |
 | A graph with a filter stays at zero | Choose a message type, and check that the filter box is green |
